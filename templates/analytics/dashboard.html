@@ -1,0 +1,359 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RetailPulse | Analytics</title>
+
+    <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2>Retail<span>Pulse</span></h2>
+
+        <p class="menu-heading">WORKSPACE</p>
+
+        <a href="/">Dashboard</a>
+        <a href="/admin/inventory/product/">Products</a>
+        <a href="/sales/">New Sale</a>
+        <a href="/sales/history/">Sales History</a>
+        <a class="active" href="/sales/analytics/">Analytics</a>
+        <a href="/stock-alerts/">Stock Alerts</a>
+        <a href="/admin/">Administration</a>
+
+        <!-- LOGOUT BUTTON -->
+        <div class="sidebar-logout">
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="sidebar-bottom">
+            Inventory Management System
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div>
+                <h1>Sales Analytics</h1>
+                <p>Understand your business performance through data.</p>
+            </div>
+
+        </header>
+
+
+        <!-- ANALYTICS STATISTICS -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <p>Total Revenue</p>
+                <h2>₹{{ total_revenue|floatformat:2 }}</h2>
+                <span>Revenue from recorded sales</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Units Sold</p>
+                <h2>{{ total_units }}</h2>
+                <span>Total products sold</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Transactions</p>
+                <h2>{{ total_transactions }}</h2>
+                <span>Total recorded sales</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Best-Selling Product</p>
+
+                <h2>
+                    {% if best_product %}
+                        {{ best_product.product__name }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </h2>
+
+                <span>Based on units sold</span>
+            </div>
+
+        </section>
+
+
+        <!-- ANALYTICS CHARTS -->
+        <section class="analytics-grid">
+
+            <!-- DAILY REVENUE -->
+            <div class="products-section chart-card">
+
+                <h2>Daily Revenue</h2>
+
+                <p class="form-description">
+                    Revenue generated each day.
+                </p>
+
+                <canvas id="dailyChart"></canvas>
+
+            </div>
+
+
+            <!-- PRODUCT-WISE SALES -->
+            <div class="products-section chart-card">
+
+                <h2>Product-wise Sales</h2>
+
+                <p class="form-description">
+                    Units sold by product.
+                </p>
+
+                <canvas id="productChart"></canvas>
+
+            </div>
+
+
+            <!-- CATEGORY-WISE REVENUE -->
+            <div class="products-section chart-card">
+
+                <h2>Category-wise Revenue</h2>
+
+                <p class="form-description">
+                    Revenue contribution by category.
+                </p>
+
+                <canvas id="categoryChart"></canvas>
+
+            </div>
+
+        </section>
+
+
+        <!-- BEST-SELLING PRODUCTS -->
+        <section class="products-section">
+
+            <h2>Best-Selling Products</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Product</th>
+                            <th>Units Sold</th>
+                            <th>Revenue</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for product in best_products %}
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    {{ product.product__name }}
+                                </strong>
+                            </td>
+
+                            <td>
+                                {{ product.units_sold }}
+                            </td>
+
+                            <td>
+                                ₹{{ product.revenue|floatformat:2 }}
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+
+                        <tr>
+                            <td colspan="3">
+                                No sales data available.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer>
+            RetailPulse — Smart Inventory Management
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- CHART DATA -->
+{{ daily_sales|json_script:"daily-data" }}
+{{ best_products|json_script:"product-data" }}
+{{ category_sales|json_script:"category-data" }}
+
+
+<!-- CHART.JS CONFIGURATION -->
+<script>
+
+    // Retrieve analytics data from Django
+    const daily = JSON.parse(
+        document.getElementById('daily-data').textContent
+    );
+
+    const products = JSON.parse(
+        document.getElementById('product-data').textContent
+    );
+
+    const categories = JSON.parse(
+        document.getElementById('category-data').textContent
+    );
+
+
+    // 1. DAILY REVENUE CHART
+    new Chart(document.getElementById('dailyChart'), {
+
+        type: 'line',
+
+        data: {
+
+            labels: daily.map(item => item.day),
+
+            datasets: [{
+
+                label: 'Revenue (₹)',
+
+                data: daily.map(
+                    item => Number(item.revenue)
+                ),
+
+                borderColor: '#258dc2',
+
+                backgroundColor: 'rgba(37,141,194,0.12)',
+
+                fill: true,
+
+                tension: 0.3
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: true
+
+        }
+
+    });
+
+
+    // 2. PRODUCT-WISE SALES CHART
+    new Chart(document.getElementById('productChart'), {
+
+        type: 'bar',
+
+        data: {
+
+            labels: products.map(
+                item => item.product__name
+            ),
+
+            datasets: [{
+
+                label: 'Units Sold',
+
+                data: products.map(
+                    item => item.units_sold
+                ),
+
+                backgroundColor: '#3699ca'
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            indexAxis: 'y'
+
+        }
+
+    });
+
+
+    // 3. CATEGORY-WISE REVENUE CHART
+    new Chart(document.getElementById('categoryChart'), {
+
+        type: 'doughnut',
+
+        data: {
+
+            labels: categories.map(
+                item => item.product__category || 'Uncategorized'
+            ),
+
+            datasets: [{
+
+                data: categories.map(
+                    item => Number(item.revenue)
+                )
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true
+
+        }
+
+    });
+
+</script>
+
+<script src="{% static 'inventory/app.js' %}"></script>
+</body>
+</html>

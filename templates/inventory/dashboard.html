@@ -1,0 +1,178 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetailPulse | Inventory Dashboard</title>
+    <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <h2>Retail<span>Pulse</span></h2>
+        <p class="menu-heading">WORKSPACE</p>
+
+        <a class="active" href="/">Dashboard</a>
+
+        {% if is_manager %}
+            <a href="/admin/inventory/product/">Products</a>
+        {% endif %}
+
+        <a href="/sales/">New Sale</a>
+        <a href="/sales/history/">Sales History</a>
+
+        {% if is_manager %}
+            <a href="/sales/analytics/">Analytics</a>
+            <a href="/admin/">Administration</a>
+        {% endif %}
+
+        <a href="/stock-alerts/">Stock Alerts</a>
+
+        <div class="sidebar-logout">
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </div>
+
+        <div class="sidebar-bottom">
+            Inventory Management System
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Monitor your inventory and stock performance.</p>
+            </div>
+
+            {% if is_manager %}
+            <div class="header-actions">
+                <a class="export-button" href="{% url 'export_inventory' %}">
+                    ↓ Export CSV
+                </a>
+                <a class="add-button" href="/admin/inventory/product/add/">
+                    + Add Product
+                </a>
+            </div>
+            {% endif %}
+        </header>
+
+        <section class="stats">
+            <div class="stat-card">
+                <p>Total Products</p>
+                <h2>{{ total_products }}</h2>
+                <span>Registered products</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Stock Units</p>
+                <h2>{{ total_units }}</h2>
+                <span>Available units</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Low Stock Products</p>
+                <h2>{{ low_stock_count }}</h2>
+                <span>Products needing attention</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Inventory Value</p>
+                <h2>₹{{ inventory_value|floatformat:2 }}</h2>
+                <span>Value of available stock</span>
+            </div>
+        </section>
+
+        <section class="products-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Product Inventory</h2>
+                    <p>Overview of all registered products.</p>
+                </div>
+            </div>
+
+            <form method="GET" class="filter-container">
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search product name or SKU..."
+                    value="{{ search_query }}"
+                >
+
+                <select name="category">
+                    <option value="">All Categories</option>
+                    {% for category in categories %}
+                    <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>
+                        {{ category }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <select name="status">
+                    <option value="">All Stock Status</option>
+                    <option value="in" {% if stock_status == 'in' %}selected{% endif %}>In Stock</option>
+                    <option value="low" {% if stock_status == 'low' %}selected{% endif %}>Low Stock</option>
+                    <option value="out" {% if stock_status == 'out' %}selected{% endif %}>Out of Stock</option>
+                </select>
+
+                <button type="submit">Apply Filters</button>
+                <a href="/">Clear Filters</a>
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Quantity</th>
+                            <th>Stock Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td><strong>{{ product.name }}</strong></td>
+                            <td>{{ product.sku }}</td>
+                            <td>{{ product.category }}</td>
+                            <td>₹{{ product.price }}</td>
+                            <td>{{ product.quantity }}</td>
+                            <td>
+                                {% if product.quantity == 0 %}
+                                    <span class="status out">Out of Stock</span>
+                                {% elif product.quantity <= product.reorder_level %}
+                                    <span class="status low">Low Stock</span>
+                                {% else %}
+                                    <span class="status good">In Stock</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">No products found matching your filters.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            RetailPulse — Smart Inventory Management
+        </footer>
+
+    </main>
+</div>
+
+<script src="{% static 'inventory/app.js' %}"></script>
+</body>
+</html>

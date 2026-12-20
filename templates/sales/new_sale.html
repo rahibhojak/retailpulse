@@ -1,0 +1,156 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RetailPulse | Record Sale</title>
+
+    <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <h2>Retail<span>Pulse</span></h2>
+
+        <p class="menu-heading">WORKSPACE</p>
+
+        <a href="/">Dashboard</a>
+        {% if is_manager %}<a href="/admin/inventory/product/">Products</a>{% endif %}
+        <a class="active" href="/sales/">New Sale</a>
+        <a href="/sales/history/">Sales History</a>
+        {% if is_manager %}<a href="/sales/analytics/">Analytics</a>{% endif %}
+        <a href="/stock-alerts/">Stock Alerts</a>
+        {% if is_manager %}<a href="/admin/">Administration</a>{% endif %}
+
+        <!-- LOGOUT BUTTON -->
+        <div class="sidebar-logout">
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+
+                <button type="submit" class="logout-button">
+                    Logout
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="sidebar-bottom">
+            Inventory Management System
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div>
+                <h1>Record New Sale</h1>
+                <p>Enter the details of a customer purchase.</p>
+            </div>
+
+        </header>
+
+
+        <!-- SALE FORM -->
+        <section class="products-section sale-form">
+
+            <h2>Sale Information</h2>
+
+            <p class="form-description">
+                Select a product and enter the quantity sold.
+            </p>
+
+            {% if error %}
+
+                <div class="error-message">
+                    {{ error }}
+                </div>
+
+            {% endif %}
+
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                <label for="product">
+                    Select Product
+                </label>
+
+                <select name="product" id="product" required>
+
+                    <option value="">
+                        Choose a product
+                    </option>
+
+                    {% for product in products %}
+
+                    <option value="{{ product.id }}">
+                        {{ product.name }} — {{ product.quantity }} available
+                        — ₹{{ product.price }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+
+                <label for="quantity">
+                    Quantity Sold
+                </label>
+
+                <input
+                    type="number"
+                    name="quantity"
+                    id="quantity"
+                    min="1"
+                    placeholder="Enter quantity"
+                    required
+                >
+
+
+                <button type="submit" class="add-button">
+                    Record Sale
+                </button>
+
+            </form>
+
+
+            {% if not products %}
+
+                <p class="form-description">
+                    No products currently have available stock.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer>
+            RetailPulse — Smart Inventory Management
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{% static 'inventory/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetailPulse | Sales History</title>
+    <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+</head>
+
+<body>
+<div class="layout">
+
+    <aside class="sidebar">
+        <h2>Retail<span>Pulse</span></h2>
+        <p class="menu-heading">WORKSPACE</p>
+
+        <a href="/">Dashboard</a>
+
+        {% if is_manager %}
+            <a href="/admin/inventory/product/">Products</a>
+        {% endif %}
+
+        <a href="/sales/">New Sale</a>
+        <a class="active" href="/sales/history/">Sales History</a>
+
+        {% if is_manager %}
+            <a href="/sales/analytics/">Analytics</a>
+            <a href="/admin/">Administration</a>
+        {% endif %}
+
+        <a href="/stock-alerts/">Stock Alerts</a>
+
+        <div class="sidebar-logout">
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </div>
+
+        <div class="sidebar-bottom">
+            Inventory Management System
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Sales History</h1>
+                <p>Track, search and analyse your sales transactions.</p>
+            </div>
+
+            <div class="header-actions">
+                {% if is_manager %}
+                    <a class="export-button"
+                       href="{% url 'export_sales' %}?{{ request.GET.urlencode }}">
+                        ↓ Export CSV
+                    </a>
+                {% endif %}
+
+                <a class="add-button" href="/sales/">
+                    + Record Sale
+                </a>
+            </div>
+        </header>
+
+        <section class="stats">
+            <div class="stat-card">
+                <p>Total Transactions</p>
+                <h2>{{ total_transactions }}</h2>
+                <span>Matching transactions</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Units Sold</p>
+                <h2>{{ total_units }}</h2>
+                <span>Total items sold</span>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Revenue</p>
+                <h2>₹{{ total_revenue|floatformat:2 }}</h2>
+                <span>Revenue from matching sales</span>
+            </div>
+        </section>
+
+        <section class="products-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Transaction Records</h2>
+                    <p>Search and filter your sales history.</p>
+                </div>
+            </div>
+
+            <form method="GET" class="filter-container">
+
+                <input
+                    type="text"
+                    name="search"
+                    placeholder="Search product name..."
+                    value="{{ search_query }}"
+                >
+
+                <select name="product">
+                    <option value="">All Products</option>
+
+                    {% for product in products %}
+                        <option
+                            value="{{ product.id }}"
+                            {% if selected_product == product.id|stringformat:"s" %}selected{% endif %}
+                        >
+                            {{ product.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label for="start_date">From:</label>
+                <input
+                    type="date"
+                    id="start_date"
+                    name="start_date"
+                    value="{{ start_date }}"
+                >
+
+                <label for="end_date">To:</label>
+                <input
+                    type="date"
+                    id="end_date"
+                    name="end_date"
+                    value="{{ end_date }}"
+                >
+
+                <button type="submit">Apply Filters</button>
+
+                <a href="{% url 'sale_history' %}">Clear Filters</a>
+            </form>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sale ID</th>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Quantity</th>
+                            <th>Unit Price</th>
+                            <th>Total Amount</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for sale in sales %}
+                            <tr>
+                                <td>#{{ sale.id }}</td>
+                                <td><strong>{{ sale.product.name }}</strong></td>
+                                <td>{{ sale.product.sku }}</td>
+                                <td>{{ sale.quantity }}</td>
+                                <td>₹{{ sale.unit_price|floatformat:2 }}</td>
+                                <td><strong>₹{{ sale.total_price|floatformat:2 }}</strong></td>
+                                <td>{{ sale.sale_date|date:"d M Y, h:i A" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7">
+                                    No sales transactions found matching your filters.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            RetailPulse — Smart Inventory Management
+        </footer>
+
+    </main>
+</div>
+<script src="{% static 'inventory/app.js' %}"></script>
+</body>
+</html>

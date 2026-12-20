@@ -1,0 +1,28 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RetailPulse | Sign In</title>
+  <link rel="stylesheet" href="{% static 'inventory/style.css' %}">
+</head>
+<body>
+  <main class="login-container">
+    <div class="login-logo">Retail<span>Pulse</span></div>
+    <p class="login-subtitle">Sign in to your inventory workspace.</p>
+    {% if form.errors %}<div class="error-message">Invalid username or password. Please try again.</div>{% endif %}
+    {% if next and user.is_authenticated %}<div class="error-message">Your account does not have permission to access this page.</div>{% endif %}
+    <form method="POST">
+      {% csrf_token %}
+      <label for="username">Username</label>
+      <input type="text" name="username" id="username" placeholder="Enter your username" autocomplete="username" required autofocus>
+      <label for="password">Password</label>
+      <input type="password" name="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit">Sign In</button>
+    </form>
+    <div class="login-footer">RetailPulse · Smart Inventory Management</div>
+  </main>
+</body>
+</html>
